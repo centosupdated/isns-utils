@@ -1,13 +1,14 @@
 Name:           isns-utils
-Version:        0.97
-Release:        6%{?dist}
+Version:        0.99
+Release:        1%{?dist}
 Summary:        The iSNS daemon and utility programs
 
 Group:          System Environment/Daemons
 License:        LGPLv2+
 URL:            https://github.com/open-iscsi/open-isns
 Source0:        https://github.com/open-iscsi/open-isns/archive/v%{version}.tar.gz#/open-isns-%{version}.tar.gz
-Source1:        isnsd.service
+Patch1:		fix-openssl-argument-order-in-tests.patch
+Patch2:		test_as_installed.patch
 
 BuildRequires:  openssl-devel automake pkgconfig systemd-devel systemd
 Requires(post): systemd-units
@@ -38,7 +39,7 @@ Development files for iSNS
 
 
 %prep
-%setup -q -n open-isns-%{version}
+%autosetup -n open-isns-%{version} -p1
 
 
 %build
@@ -52,21 +53,18 @@ make install_hdrs DESTDIR=%{buildroot}
 make install_lib DESTDIR=%{buildroot}
 chmod 755 %{buildroot}%{_sbindir}/isns*
 chmod 755 %{buildroot}%{_libdir}/libisns.so.0
-rm %{buildroot}%{_unitdir}/isnsd.service
-rm %{buildroot}%{_unitdir}/isnsd.socket
-install -p -m 644 %{SOURCE1} %{buildroot}%{_unitdir}/isnsd.service
 
 
 %post
-%systemd_post isnsd.service
+%systemd_post isnsd.service isnsd.socket
 
 
 %postun
-%systemd_postun isnsd.service
+%systemd_postun isnsd.service isnsd.socket
 
 
 %preun
-%systemd_preun isnsd.service
+%systemd_preun isnsd.service isnsd.socket
 
 
 %triggerun -- isns-utils < 0.91-7
@@ -94,6 +92,7 @@ install -p -m 644 %{SOURCE1} %{buildroot}%{_unitdir}/isnsd.service
 %{_mandir}/man5/*
 %{_mandir}/man8/*
 %{_unitdir}/isnsd.service
+%{_unitdir}/isnsd.socket
 %dir %{_sysconfdir}/isns
 %dir %{_var}/lib/isns
 %config(noreplace) %{_sysconfdir}/isns/*
@@ -110,6 +109,9 @@ install -p -m 644 %{SOURCE1} %{buildroot}%{_unitdir}/isnsd.service
 
 
 %changelog
+* Fri Mar 22 2019 Chris Leech <cleech@redhat.com> - 0.99-1
+- rebase to 0.99
+
 * Wed Feb 07 2018 Fedora Release Engineering <releng@fedoraproject.org> - 0.97-6
 - Rebuilt for https://fedoraproject.org/wiki/Fedora_28_Mass_Rebuild
 
